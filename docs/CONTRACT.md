@@ -1,0 +1,21 @@
+# Shared contract notes
+
+- `src/contracts.ts` is the boundary between the ink engine and the deck view.
+- Coordinates are PDF points with the origin at the top left of the slide as displayed, after page rotation.
+- `points` is a flat list of x, y, pressure and milliseconds since the stroke began. Its stride is `POINT_STRIDE`.
+- `width` is in PDF points at medium pressure.
+- `host` is a positioned element that already has the CSS size of the slide. The surface adds its canvases inside it.
+- `release()` frees the canvas memory of an off-screen slide. The next `setScale` call restores it.
+- `setStrokes` must not interrupt wet ink.
+- `onChange` fires once per finished stroke or per erase gesture.
+- `onActiveChange` tells the view when the Pencil is down, so the view can pause PDF rendering and other heavy work.
+- The view owns undo and redo, and applies them through `setStrokes`.
+- `strokeOutline` returns the closed polygon used on screen, so PDF export matches it.
+- `src/ink/index.ts` exports `createInkSurface` and `strokeOutline`.
+- Strokes are immutable once finished. Share them by reference. Do not copy their points.
+- A stroke id is the creation time in milliseconds as base 36, padded to 9 characters, then `-`, then at least 8 random base 36 characters.
+- Strokes are always sorted by id, so every device draws and saves them in the same order. Two devices that hold the same strokes produce identical files and never rewrite each other's copy.
+- The engine rounds stored points when a stroke finishes: x and y to 2 decimals, pressure to 3, and time to whole milliseconds.
+- `setViewport` gives the visible part of the slide in PDF points, or null for the whole slide. When the whole slide at full resolution would exceed 6,000,000 pixels, the ink canvases cover only the visible part plus a margin, so ink stays sharp when zoomed in.
+- Palm rejection is shared by every surface and by the view. `src/ink/index.ts` exports `isPencilBusy(): boolean`, which is true while the Pencil is down and for 500 ms after. The view blocks touches on the whole scroll area while it is true.
+- `mountPencilTest(host, options?)` accepts `options.onSave(report: string)`, which receives the results and the raw strokes as JSON. The plugin saves them in the vault.

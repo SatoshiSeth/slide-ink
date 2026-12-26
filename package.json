@@ -1,0 +1,38 @@
+{
+  "name": "slide-ink",
+  "version": "0.1.8",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "check:comments": "node scripts/check-comments.mjs",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm run check:comments && npm run check:release && npm run notices -- --check && npm run test && npm run build",
+    "notices": "node scripts/write-notices.mjs",
+    "check:release": "node scripts/check-release.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@xmldom/xmldom": "^0.9.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "obsidian": "^1.16.0",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.66.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SatoshiSeth/slide-ink.git"
+  }
+}

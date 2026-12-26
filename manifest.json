@@ -1,0 +1,10 @@
+{
+  "id": "slide-ink",
+  "name": "Slide Ink",
+  "version": "0.1.8",
+  "minAppVersion": "1.5.7",
+  "description": "Write on slides with Apple Pencil or a mouse. Add text, pictures and layers, present, and export to PDF or PowerPoint.",
+  "author": "SatoshiSeth",
+  "authorUrl": "https://github.com/SatoshiSeth",
+  "isDesktopOnly": false
+}
