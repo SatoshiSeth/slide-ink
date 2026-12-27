@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 
 const targets = [
   { entry: "src/main.ts", root: ".", out: "dist/slide-ink", platform: "browser" },
-  { entry: "harness/main.ts", root: "harness", out: "dist/harness", platform: "browser" },
+  { entry: "tests/harness/main.ts", root: "tests/harness", out: "dist/harness", platform: "browser" },
 ];
 
 await Promise.all(

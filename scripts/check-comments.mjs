@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import ts from "typescript";
 
-const roots = ["src", "harness", "scripts", "tests"];
+const roots = ["src", "scripts", "tests"];
 const failures = [];
 
 for (const root of roots.filter(existsSync)) {

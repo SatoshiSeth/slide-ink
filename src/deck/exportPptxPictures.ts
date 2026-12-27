@@ -1,5 +1,6 @@
 import { strToU8 } from "fflate";
 import type { DeckLayer, SlideInk } from "../contracts";
+import { encodeCanvasToBytes } from "../ink/imageImport";
 import { EMU_PER_PT, type SlideBoxEmu } from "./exportPptxInk";
 import {
   buildPptxSlideItems,
@@ -121,20 +122,6 @@ export function computeFittedSlideBox(
   return { x: Math.round((slideCx - cx) / 2), y: Math.round((slideCy - cy) / 2), cx, cy };
 }
 
-async function canvasToJpegBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
-  if (typeof canvas.toBlob === "function") {
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
-    );
-    if (blob) return new Uint8Array(await blob.arrayBuffer());
-  }
-  const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-  const comma = dataUrl.indexOf(",");
-  if (comma < 0) throw new PptxExportError("corrupt", "Could not encode rendered slide image.");
-  const binary = atob(dataUrl.slice(comma + 1));
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-}
-
 export function createBrowserPdfPageRenderer(
   loadPdfJsFn: () => Promise<PdfJsModuleLike>,
   targetWidthPx = TARGET_PICTURE_WIDTH_PX,
@@ -176,7 +163,9 @@ export function createBrowserPdfPageRenderer(
               pageNumber,
               widthPt: base.width,
               heightPt: base.height,
-              imageBytes: await canvasToJpegBytes(canvas),
+              imageBytes: await encodeCanvasToBytes(canvas, "image/jpeg", JPEG_QUALITY).catch(() => {
+                throw new PptxExportError("corrupt", "Could not encode rendered slide image.");
+              }),
               mimeType: "image/jpeg",
             },
             total,

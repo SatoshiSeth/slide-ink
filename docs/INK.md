@@ -111,7 +111,7 @@ Pure selection logic lives in `src/ink/selection.ts` over a small `{ id, bounds,
 
 ## Diagnostics, pixel proof, and benchmarks
 
-- `src/ink/diagnostics.ts` exports `mountPencilTest` for both `harness/` and the plugin's "Run Pencil test" command, supporting both `raf` (Mode A) and `direct` (Mode B) draw modes and JSON report export.
+- `src/ink/diagnostics.ts` exports `mountPencilTest` for both `tests/harness/` and the plugin's "Run Pencil test" command, supporting both `raf` (Mode A) and `direct` (Mode B) draw modes and JSON report export.
 - `src/ink/counters.ts` records Pencil recovery events, slow frames, WebGL context losses, and WebGL startup failures for the once-a-minute summary in `src/report/activityLog.ts`.
 - `scripts/verify-ink-pixels.mjs` proves rendered pixels in headless Chrome for self-crossing highlighter alpha uniformity, pen colour under highlighter, bit-for-bit live versus finished equality, dots, pressure taper, sharp MW corners, and `WEBGL_lose_context` loss and restore.
 - `scripts/bench-ink.mjs` benchmarks headless Chrome with 1,000 dry strokes, live writing, rapid strokes, erasing, undo, zoomed canvas pixel budgets, and a 1,000-stroke by 60-point full redraw flushed with `getImageData`.

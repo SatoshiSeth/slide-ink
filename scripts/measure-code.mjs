@@ -17,8 +17,8 @@ const AREAS = [
   ["src/view", /^src\/view\//],
   ["src other", /^src\//],
   ["styles", /styles\.css$/],
+  ["scripts", /^(scripts|tests\/harness)\//],
   ["tests", /^tests\//],
-  ["scripts", /^(scripts|harness)\//],
 ];
 
 function countTokens(text) {

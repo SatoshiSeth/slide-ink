@@ -106,17 +106,9 @@ export async function encodeCanvasToBytes(
   mime: "image/png" | "image/jpeg",
   quality?: number
 ): Promise<Uint8Array> {
-  if (typeof canvas.toBlob === "function") {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
-    if (blob) return new Uint8Array(await blob.arrayBuffer());
-  }
-  const dataUrl = canvas.toDataURL(mime, quality);
-  const comma = dataUrl.indexOf(",");
-  if (comma < 0) throw new Error("Failed to encode image");
-  const binary = atob(dataUrl.slice(comma + 1));
-  const out = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-  return out;
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
+  if (!blob) throw new Error("Failed to encode image");
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 export async function decodeImageBytes(
