@@ -136,7 +136,7 @@ export function canEncodeTextWinAnsi(
 function getMeasureCtx(): CanvasRenderingContext2D | null {
   if (measureCanvasCtx !== undefined) return measureCanvasCtx;
   if (typeof document === "undefined") return (measureCanvasCtx = null);
-  const c = document.createElement("canvas");
+  const c = createEl("canvas");
   c.width = 4;
   c.height = 4;
   return (measureCanvasCtx = c.getContext("2d"));
@@ -342,7 +342,7 @@ export function renderTextBoxToCanvas(
     pw = Math.max(1, Math.floor(boxW * scale));
     ph = Math.max(1, Math.floor(boxH * scale));
   }
-  const canvas = document.createElement("canvas");
+  const canvas = createEl("canvas");
   canvas.width = pw;
   canvas.height = ph;
   const ctx = canvas.getContext("2d");

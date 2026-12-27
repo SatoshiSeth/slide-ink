@@ -86,6 +86,7 @@ import {
   drawTextBoxOn2DContext,
   layoutTextBox,
 } from "./textLayout";
+import { createElIn } from "../util/createElIn";
 
 export type InkDrawMode = "raf" | "direct";
 
@@ -328,7 +329,7 @@ export function createInkSurfaceInternal(
 
   const doc = host.ownerDocument;
   let win = doc.defaultView ?? window;
-  const canvas = doc.createElement("canvas");
+  const canvas = createElIn(doc, "canvas");
   Object.assign(canvas.style, {
     position: "absolute", top: "0%", left: "0%", width: "100%", height: "100%",
     display: "block", userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none",
@@ -340,7 +341,7 @@ export function createInkSurfaceInternal(
   let errorBanner: HTMLElement | null = null;
   const showWebGlErrorBanner = (): void => {
     if (errorBanner) return;
-    const banner = doc.createElement("div");
+    const banner = createElIn(doc, "div");
     banner.dataset.testid = "ink-webgl-error";
     banner.textContent = WEBGL_UNAVAILABLE_TEXT;
     Object.assign(banner.style, {
@@ -1020,13 +1021,13 @@ export function createInkSurfaceInternal(
   const ensureScratchCanvas = (kind: "base" | "drag"): CanvasRenderingContext2D | null => {
     if (kind === "base") {
       if (!baseCanvas) {
-        baseCanvas = doc.createElement("canvas");
+        baseCanvas = createElIn(doc, "canvas");
         baseCtx = baseCanvas.getContext("2d");
       }
       return baseCtx;
     }
     if (!dragCanvas) {
-      dragCanvas = doc.createElement("canvas");
+      dragCanvas = createElIn(doc, "canvas");
       dragCtx = dragCanvas.getContext("2d");
     }
     return dragCtx;

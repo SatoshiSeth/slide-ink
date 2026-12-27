@@ -8,6 +8,7 @@ import type {
 import { imageFilesOf } from "../ink/imageLoader";
 import { inkModule } from "../view/inkModule";
 import { clampCanvasScale } from "../view/layout";
+import { createElIn } from "../util/createElIn";
 
 export interface PdfViewport {
   width: number;
@@ -139,7 +140,7 @@ export async function renderSlideInkToCanvas(
     return;
   }
 
-  const tempHost = targetCanvas.ownerDocument.createElement("div");
+  const tempHost = createElIn(targetCanvas.ownerDocument, "div");
   const surface = inkModule.createInkSurface({
     host: tempHost,
     size: slideSize,

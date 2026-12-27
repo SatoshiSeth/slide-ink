@@ -317,8 +317,7 @@ export function createNsEl(
   attrs?: Record<string, string>,
   text?: string,
 ): Element {
-  const qName = prefix ? `${prefix}:${local}` : local;
-  const node = ns ? doc.createElementNS(ns, qName) : doc.createElement(qName);
+  const node = doc.createElementNS(ns || null, ns && prefix ? `${prefix}:${local}` : local);
   if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   if (text !== undefined) node.textContent = text;
   return node;

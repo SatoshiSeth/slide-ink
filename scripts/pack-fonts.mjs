@@ -4,7 +4,7 @@ import { zlibSync } from "fflate";
 const OUTPUT = "src/convert/fontPack.ts";
 const FONT_DIR = "assets/fonts";
 const BASE91 =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;<=>?@[]^_`{|}~'";
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&()*+,./:;-=>?@[]^_`{|}~'";
 
 const FACES = [
   "SlideInkHumanist-Regular",

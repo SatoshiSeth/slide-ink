@@ -189,6 +189,22 @@ withSession(
     assert.equal(settingsChecks.reportBtnText, "Open report", "Settings button should say Open report");
     assert.equal(settingsChecks.hasRepeatedHeading, false, "Settings must not repeat Local activity log heading");
 
+    const searchBox = ".mod-settings .setting-search-container input";
+    const searchHits = {};
+    for (const query of ["ink in the pdf", "clear log", "send feedback"]) {
+      await settingsPage.fill(searchBox, query);
+      await settingsPage.waitForSelector(".setting-search-result-item, .setting-search-empty", { timeout: 5000 });
+      await settingsPage.waitForTimeout(300);
+      searchHits[query] = await settingsPage.evaluate(
+        () => document.querySelector(".setting-search-results")?.textContent ?? "",
+      );
+      assert.match(searchHits[query], /Slide Ink/, `Settings search for "${query}" must find Slide Ink`);
+    }
+    await takeShot(settingsPage, SHOT_DIR, "settings-search.png");
+    await settingsPage.fill(searchBox, "");
+    await settingsPage.evaluate(() => window.app?.setting?.openTabById("slide-ink"));
+    await settingsPage.waitForSelector('[data-testid="settings-report-btn"]', { timeout: 5000 });
+
     await settingsPage.click('[data-testid="settings-report-btn"]');
     const reportPage = await findPageWith(browser, '[data-testid="slide-ink-report-modal"]');
     await takeShot(settingsPage, SHOT_DIR, "report-from-settings.png");
@@ -267,7 +283,7 @@ withSession(
       })),
     );
 
-    console.log(JSON.stringify({ suite: "e2e-report", sampleReportPath, reloadChecks, headerModalChecks, settingsChecks, screenshots }));
+    console.log(JSON.stringify({ suite: "e2e-report", sampleReportPath, reloadChecks, headerModalChecks, settingsChecks, searchHits, screenshots }));
   },
   {
     shotDir: SHOT_DIR,

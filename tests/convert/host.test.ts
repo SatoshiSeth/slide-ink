@@ -61,20 +61,13 @@ function makeFakeContext(state: FakeCanvasState) {
 
 const origOffscreen = globalThis.OffscreenCanvas;
 const origCreateImageBitmap = globalThis.createImageBitmap;
-const origActiveDocument = (globalThis as Record<string, unknown>).activeDocument;
-const origImage = globalThis.Image;
 const origCreateObjectURL = URL.createObjectURL;
 const origRevokeObjectURL = URL.revokeObjectURL;
 
 afterEach(() => {
   globalThis.OffscreenCanvas = origOffscreen;
   globalThis.createImageBitmap = origCreateImageBitmap;
-  if (origActiveDocument === undefined) {
-    delete (globalThis as Record<string, unknown>).activeDocument;
-  } else {
-    (globalThis as Record<string, unknown>).activeDocument = origActiveDocument;
-  }
-  globalThis.Image = origImage;
+  vi.unstubAllGlobals();
   URL.createObjectURL = origCreateObjectURL;
   URL.revokeObjectURL = origRevokeObjectURL;
 });
@@ -158,7 +151,7 @@ describe("createBrowserConvertHost", () => {
     });
 
     const createdImgs: Array<Record<string, unknown>> = [];
-    (globalThis as Record<string, unknown>).activeDocument = {
+    vi.stubGlobal("document", {
       createElement: (tag: string) => {
         if (tag === "img") {
           const img: Record<string, unknown> = { naturalWidth: 32, naturalHeight: 16 };
@@ -172,7 +165,7 @@ describe("createBrowserConvertHost", () => {
         }
         return {};
       },
-    };
+    });
 
     const svgBytes = new TextEncoder().encode('<svg viewBox="0 0 32 16"></svg>');
     const decodedSvg = await host.decodeImage?.(svgBytes, "image/svg+xml");

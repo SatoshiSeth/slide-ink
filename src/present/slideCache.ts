@@ -10,6 +10,7 @@ import {
   type PdfRenderTask,
 } from "./pdfRender";
 import { computePrefetchSlides } from "./state";
+import { createElIn } from "../util/createElIn";
 
 interface CachedSlideEntry {
   canvas: HTMLCanvasElement;
@@ -223,7 +224,7 @@ export class SlideCanvasCache {
       return existing.canvas;
     }
 
-    const canvas = this.doc.createElement("canvas");
+    const canvas = createElIn(this.doc, "canvas");
     canvas.className = "slide-ink-present-pdf-canvas";
 
     this.activeRenderSlide = slide;

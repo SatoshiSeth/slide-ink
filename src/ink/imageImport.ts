@@ -217,7 +217,7 @@ export async function prepareImageForDeck(
     }
 
     if (typeof document === "undefined") throw new Error("Canvas is unavailable to re-encode image.");
-    const canvas = document.createElement("canvas");
+    const canvas = createEl("canvas");
     canvas.width = targetW;
     canvas.height = targetH;
     try {

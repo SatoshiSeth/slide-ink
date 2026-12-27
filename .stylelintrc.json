@@ -1,0 +1,7 @@
+{
+  "plugins": ["stylelint-no-unsupported-browser-features"],
+  "rules": {
+    "declaration-no-important": true,
+    "plugin/no-unsupported-browser-features": [true, { "browsers": ["chrome 114"], "ignorePartialSupport": false }]
+  }
+}

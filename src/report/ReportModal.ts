@@ -185,7 +185,9 @@ export class ReportModal extends ViewportModal {
           draft.detailsOverridden = true;
           this.refreshPreview();
         });
-        this.toggleSetter = (val) => toggle.setValue(val);
+        this.toggleSetter = (val) => {
+          toggle.setValue(val);
+        };
       })
       .settingEl.addClass("slide-ink-report-details-setting");
 

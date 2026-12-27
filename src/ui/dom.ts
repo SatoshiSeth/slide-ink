@@ -1,4 +1,5 @@
 import { setIcon } from "obsidian";
+import { createElIn } from "../util/createElIn";
 
 type Child = Node | string | null | undefined | false;
 
@@ -22,7 +23,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   options: ElOptions = {},
   ...children: Child[]
 ): HTMLElementTagNameMap[K] {
-  const node = (options.doc ?? window.document).createElement(tag);
+  const node = options.doc ? createElIn(options.doc, tag) : createEl(tag);
   if (tag === "button") (node as HTMLButtonElement).type = "button";
   if (options.class) node.className = options.class;
   if (options.text !== undefined) node.textContent = options.text;

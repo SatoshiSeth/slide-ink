@@ -614,7 +614,7 @@ class SharedGpuRenderer {
   ensureInit(): boolean {
     if (this.initialized) return !this.unavailable;
     this.initialized = true;
-    const canvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    const canvas = typeof document !== "undefined" ? createEl("canvas") : null;
     if (canvas) {
       canvas.width = 0;
       canvas.height = 0;

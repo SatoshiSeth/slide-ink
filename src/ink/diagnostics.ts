@@ -5,6 +5,7 @@ import {
   type InkDrawMode,
   type InternalInkSurface,
 } from "./surface";
+import { createElIn } from "../util/createElIn";
 
 export interface PencilTestOptions {
   onSave?: (report: string) => void | Promise<void>;
@@ -577,7 +578,7 @@ async function copyText(text: string): Promise<boolean> {
 function downloadJsonFallback(json: string, doc: Document): boolean {
   try {
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    const a = doc.createElement("a");
+    const a = createElIn(doc, "a");
     a.href = url;
     a.download = `slide-ink-pencil-test-${Date.now()}.json`;
     doc.body.appendChild(a);
@@ -836,7 +837,7 @@ function createNode<K extends keyof HTMLElementTagNameMap>(
   className = "",
   ...children: Array<HTMLElement | string>
 ): HTMLElementTagNameMap[K] {
-  const el = doc.createElement(tag);
+  const el = createElIn(doc, tag);
   if (className) el.className = className;
   for (const child of children) {
     if (typeof child === "string") el.textContent = child;

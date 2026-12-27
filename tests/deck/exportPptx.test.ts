@@ -18,7 +18,7 @@ import {
   isSimplePolygon,
   splitDisksIntoSimpleOutlines,
 } from "../../src/deck/exportPptx";
-import { sanitizeXmlText } from "../../src/deck/exportPptxPackage";
+import { createNsEl, parseXmlStrict, sanitizeXmlText, serializeXmlDocument } from "../../src/deck/exportPptxPackage";
 import { averagePencilCoverage, resolveStrokeOpacity } from "../../src/ink/strokeShape";
 import { TEXT_BOX_PAD_X, TEXT_BOX_PAD_Y } from "../../src/ink/textLayout";
 import {
@@ -63,6 +63,19 @@ describe("exportedPptxPath naming", () => {
     ["folder/Deck.v2.notes.pdf", "folder/Deck.v2.notes (ink).pptx"],
   ])("formats %s -> %s", (input, expected) => {
     expect(exportedPptxPath(input)).toBe(expected);
+  });
+});
+
+describe("XML elements for exported parts", () => {
+  it("keeps the prefix with a namespace and leaves it out without one", () => {
+    const serialize = (ns: string, prefix: string | null) => {
+      const doc = parseXmlStrict('<r xmlns:vt="urn:vt"/>', "part.xml");
+      doc.documentElement.appendChild(createNsEl(doc, ns, prefix, "lpstr", undefined, "a"));
+      return serializeXmlDocument(doc);
+    };
+    expect(serialize("urn:vt", "vt")).toContain("<vt:lpstr>a</vt:lpstr>");
+    expect(serialize("", null)).toContain("<lpstr>a</lpstr>");
+    expect(serialize("", "vt")).toContain("<lpstr>a</lpstr>");
   });
 });
 

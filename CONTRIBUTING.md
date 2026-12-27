@@ -12,7 +12,9 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs the type check, Obsidian's lint rules, the unit tests and the build.
+`npm run check` runs the type check, Obsidian's lint rules, the CSS lint, the unit tests and the build.
+The CSS lint allows no `!important` and no feature that Chrome 114, the browser in Obsidian 1.4.5, does not fully support.
+To win over the CSS of Obsidian and themes, add `:not(#slide-ink)` to the selector, which gives it the weight of an id.
 Copy the files from `dist/slide-ink` into `<vault>/.obsidian/plugins/slide-ink/` to try your change.
 Use a vault made for testing.
 

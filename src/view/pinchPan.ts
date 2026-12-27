@@ -121,7 +121,7 @@ export class PinchPanGesture {
       scaledWidth > scroller.clientWidth
         ? scroller.scrollLeft - left
         : (scroller.clientWidth - scaledWidth) / 2 + scroller.scrollLeft;
-    content.style.transformOrigin = "";
+    content.style.removeProperty("transform-origin");
     content.style.transform = `translate(${shiftX}px, ${scroller.scrollTop - top}px) scale(${ratio})`;
   }
 

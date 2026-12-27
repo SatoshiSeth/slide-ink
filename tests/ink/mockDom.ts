@@ -20,9 +20,11 @@ function createMockStyle() {
     {
       setProperty: (name: string, value: string) => void props.set(name, value),
       getPropertyValue: (name: string) => props.get(name) ?? "",
+      removeProperty: (name: string) => void props.delete(name),
     } as Record<string, unknown> & {
       setProperty(name: string, value: string): void;
       getPropertyValue(name: string): string;
+      removeProperty(name: string): void;
     },
     "",
   );
@@ -125,6 +127,7 @@ export class MockElement {
   readonly tagName: string;
   readonly style = createMockStyle();
   readonly dataset: Record<string, string> = {};
+  readonly attributes = new Map<string, string>();
   readonly children: MockElement[] = [];
   readonly recordedListeners: RecordedListener[] = [];
   ownerDocument: unknown = null;
@@ -188,6 +191,9 @@ export class MockElement {
     if (kind === "webgl2") return this.webgl2Enabled ? (this._gl ??= new MockWebGL2Context()) : null;
     return null;
   }
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
   setPointerCapture = (id: number) => void this.capturedPointers.add(id);
   hasPointerCapture = (id: number) => this.capturedPointers.has(id);
   releasePointerCapture = (id: number) => void this.capturedPointers.delete(id);
@@ -213,6 +219,19 @@ export class MockElement {
   allDescendants(): MockElement[] {
     return [this, ...this.children.flatMap((c) => c.allDescendants())];
   }
+}
+
+export function createOtherDocument(defaultView: unknown = {}) {
+  const otherDocument = {
+    defaultView,
+    adopted: [] as MockElement[],
+    adoptNode: (node: MockElement) => {
+      node.ownerDocument = otherDocument;
+      otherDocument.adopted.push(node);
+      return node;
+    },
+  };
+  return otherDocument;
 }
 
 export interface MockDomEnv {

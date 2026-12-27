@@ -20,20 +20,14 @@ const SYSTEM_FONT_STACK =
 type Canvas2DContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type SurfaceCanvas = HTMLCanvasElement | OffscreenCanvas;
 
-function getActiveDocument(): Document | null {
-  if (typeof activeDocument !== "undefined") return activeDocument;
-  return typeof window !== "undefined" && window.document ? window.document : null;
-}
-
 function createSurfaceCanvas(width: number, height: number): SurfaceCanvas | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
   if (typeof OffscreenCanvas !== "undefined") {
     return new OffscreenCanvas(w, h);
   }
-  const doc = getActiveDocument();
-  if (!doc) return null;
-  const canvas = doc.createElement("canvas");
+  if (typeof document === "undefined") return null;
+  const canvas = createEl("canvas");
   canvas.width = w;
   canvas.height = h;
   return canvas;
@@ -135,14 +129,8 @@ function drawSourceToPixels(
 
 async function loadImageElement(blob: Blob): Promise<HTMLImageElement | null> {
   if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return null;
-  const doc = getActiveDocument();
-  const createImg = (): HTMLImageElement | null => {
-    if (doc) return doc.createElement("img");
-    if (typeof Image !== "undefined") return new Image();
-    return null;
-  };
-  const img = createImg();
-  if (!img) return null;
+  if (typeof document === "undefined") return null;
+  const img = createEl("img");
   const url = URL.createObjectURL(blob);
   try {
     await new Promise<void>((resolve, reject) => {

@@ -25,6 +25,7 @@ A source that is converted once to a PDF looks the same everywhere.
   Converting the same source again with a newer Slide Ink also keeps the ink.
 - Five font families with the widths of Calibri, Cambria, Arial, Times New Roman and Courier New are included, cut down to common characters and renamed as their license asks.
 - They are stored compressed in the form PDF uses, so they are copied into the PDF without work.
+  The characters that encode them do not include `<`, because the font data could then contain `?<!`, which Obsidian's plugin review reads as a regex lookbehind that iOS does not support.
 - Arial and Courier New italics have the same widths as the upright fonts, so they are slanted instead of stored.
 - Characters that no included font has are drawn by the device and stored as pictures.
   These are Greek, Cyrillic, Japanese and emoji, and most accented letters of languages such as Polish, Czech and Turkish.

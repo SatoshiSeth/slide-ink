@@ -149,7 +149,7 @@ export function createBrowserPdfPageRenderer(
       const total = pdfDoc.numPages;
       for (let pageNumber = 1; pageNumber <= total; pageNumber++) {
         const page = await pdfDoc.getPage(pageNumber);
-        const canvas = document.createElement("canvas");
+        const canvas = createEl("canvas");
         try {
           const base = page.getViewport({ scale: 1 });
           const { scale } = computeRenderScaleAndSize(base.width, base.height, targetWidthPx);

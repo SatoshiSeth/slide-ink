@@ -90,7 +90,7 @@ function paintSample(
   sampleEl.style.height = `${Math.round(px * 2) / 2}px`;
   sampleEl.dataset.opacity = String(Math.round(clamped * 100));
   const fill = (sampleEl.firstElementChild as HTMLElement | null) ?? sampleEl;
-  fill.style.backgroundColor = color;
+  fill.style.color = color;
   fill.style.opacity = String(clamped);
 }
 

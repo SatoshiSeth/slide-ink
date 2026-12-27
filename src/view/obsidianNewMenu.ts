@@ -1,4 +1,5 @@
-import { setIcon, type App, type Component, type Menu } from "obsidian";
+import type { App, Component, Menu } from "obsidian";
+import { el } from "../ui/dom";
 
 const DECK_ICON = "presentation";
 const NEW_TAB_BUTTON_CLASS = "slide-ink-new-tab-deck";
@@ -29,25 +30,25 @@ export function addDeckToPlusMenu(bar: unknown, onNewDeck: () => void): () => vo
 
 export function addDeckToNewTabPage(listEl: HTMLElement, onNewDeck: () => void): void {
   if (listEl.querySelector(`.${NEW_TAB_BUTTON_CLASS}`)) return;
-  const doc = listEl.ownerDocument;
-  const button = doc.createElement("div");
-  button.className = `text-icon-button tappable mod-pill empty-state-action ${NEW_TAB_BUTTON_CLASS}`;
-  button.tabIndex = 0;
-  button.setAttribute("role", "button");
-  button.setAttribute("aria-label", "New deck");
-  const icon = doc.createElement("span");
-  icon.className = "text-button-icon";
-  setIcon(icon, DECK_ICON);
-  const label = doc.createElement("span");
-  label.className = "text-button-label";
-  label.textContent = "New deck";
-  button.append(icon, label);
-  button.addEventListener("click", onNewDeck);
-  button.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    onNewDeck();
-  });
+  const button = el(
+    "div",
+    {
+      doc: listEl.ownerDocument,
+      class: `text-icon-button tappable mod-pill empty-state-action ${NEW_TAB_BUTTON_CLASS}`,
+      label: "New deck",
+      attrs: { role: "button", tabindex: "0" },
+      on: {
+        click: onNewDeck,
+        keydown: (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          onNewDeck();
+        },
+      },
+    },
+    el("span", { class: "text-button-icon", icon: DECK_ICON }),
+    el("span", { class: "text-button-label", text: "New deck" }),
+  );
   const goToFile = listEl.querySelector(".lucide-search")?.closest(".empty-state-action");
   listEl.insertBefore(button, goToFile ?? null);
 }

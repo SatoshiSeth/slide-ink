@@ -1,5 +1,6 @@
 import { clamp, isFiniteNumber } from "../util/numbers";
 import type { LaserPoint } from "./state";
+import { createElIn } from "../util/createElIn";
 
 export const LASER_TRAIL_TTL_MS = 450;
 const LASER_MAX_POINTS = 64;
@@ -174,7 +175,7 @@ export class LaserOverlay {
   constructor(options: LaserOverlayOptions) {
     this.onTrailChange = options.onTrailChange;
     this.ownerWin = options.host.ownerDocument.defaultView ?? window;
-    this.canvas = options.host.ownerDocument.createElement("canvas");
+    this.canvas = createElIn(options.host.ownerDocument, "canvas");
     this.canvas.className = "slide-ink-present-laser-canvas";
     this.canvas.dataset.role = "laser-overlay";
     options.host.appendChild(this.canvas);

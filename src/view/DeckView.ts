@@ -1182,7 +1182,7 @@ export class DeckView extends FileView {
 
     this.cancelPinchPan();
     if (this.slidesEl) {
-      this.slidesEl.style.transform = "";
+      this.slidesEl.style.removeProperty("transform");
       this.slidesEl.replaceChildren();
     }
     if (this.pdfDoc) {
@@ -2060,9 +2060,8 @@ export class DeckView extends FileView {
           count === 1
             ? "This deck has ink for 1 added slide that is missing here. It may still be syncing."
             : `This deck has ink for ${count} added slides that are missing here. They may still be syncing.`;
-        const doc = this.contentEl.ownerDocument;
-        if (typeof doc?.createDocumentFragment === "function") {
-          const frag = doc.createDocumentFragment();
+        if (this.contentEl.ownerDocument) {
+          const frag = createFragment();
           let notice: Notice;
           const btn = el("button", {
             class: "slide-ink-notice-btn",
@@ -2132,20 +2131,15 @@ export class DeckView extends FileView {
 
   private createSlideSlot(position: number, pageKey: number, size: SlideSize): SlideSlot {
     const makeDiv = (cls: string): HTMLDivElement => {
-      const node =
-        typeof window !== "undefined" && window.document
-          ? window.document.createElement("div")
-          : ({ dataset: {}, style: {} } as unknown as HTMLDivElement);
+      const node = createDiv();
       node.className = cls;
-      if (node.dataset) {
-        node.dataset.slide = String(position);
-        node.dataset.pageKey = String(pageKey);
-      }
+      node.dataset.slide = String(position);
+      node.dataset.pageKey = String(pageKey);
       return node;
     };
     const wrapperEl = makeDiv("slide-ink-slide-wrapper");
     const cardEl = makeDiv("slide-ink-slide");
-    wrapperEl.appendChild?.(cardEl);
+    wrapperEl.appendChild(cardEl);
     return {
       position,
       pageKey,
@@ -3191,8 +3185,8 @@ export class DeckView extends FileView {
   private clearZoomPreview(): void {
     this.previewZoom = null;
     if (this.slidesEl) {
-      this.slidesEl.style.transform = "";
-      this.slidesEl.style.transformOrigin = "";
+      this.slidesEl.style.removeProperty("transform");
+      this.slidesEl.style.removeProperty("transform-origin");
     }
   }
 

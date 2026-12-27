@@ -29,6 +29,8 @@ It never changes your PowerPoint, Keynote or Google Slides originals, and works 
 
 ## Install
 
+Slide Ink needs Obsidian 1.13 or later.
+
 In Obsidian, open **Settings -> Community plugins -> Browse**, search for **Slide Ink**, then choose **Install** and **Enable**.
 
 To install by hand, download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/SatoshiSeth/slide-ink/releases/latest) into `<vault>/.obsidian/plugins/slide-ink/`, then enable Slide Ink under **Community plugins**.
@@ -54,7 +56,9 @@ Keep a backup of decks that matter to you, as with any plugin that edits files.
   You can read it, clear it or turn it off under **Settings -> Slide Ink**.
 - **Reports**: a report leaves your device only if you share it.
   You see the exact text first, and can save it, copy it or open it as a GitHub issue in your browser.
+- **Files in your vault**: outside its own `Slide Ink/` folder, Slide Ink lists the files in your vault only to show the deck and picture pickers.
 - **Files outside your vault**: Slide Ink does not read or write any, except pictures you choose, drop or paste.
+- **Clipboard**: Slide Ink uses the clipboard only when you paste a picture, press a copy button, or open a report on GitHub that is too long to fit in the link.
 - **Accounts and payments**: none.
   Slide Ink is free, with no ads.
 

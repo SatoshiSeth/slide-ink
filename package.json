@@ -1,6 +1,6 @@
 {
   "name": "slide-ink",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,8 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "check:comments": "node scripts/check-comments.mjs",
-    "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm run check:comments && npm run check:release && npm run notices -- --check && npm run test && npm run build",
+    "lint": "eslint . --max-warnings 0",
+    "lint:css": "stylelint styles.css",
+    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run check:comments && npm run check:release && npm run notices -- --check && npm run test && npm run build",
     "notices": "node scripts/write-notices.mjs",
     "check:release": "node scripts/check-release.mjs"
   },
@@ -19,10 +20,12 @@
     "@xmldom/xmldom": "^0.9.12",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
-    "eslint-plugin-obsidianmd": "^0.6.0",
+    "eslint-plugin-obsidianmd": "0.5.0",
     "obsidian": "^1.16.0",
     "pdfjs-dist": "^6.5.438",
     "playwright-core": "^1.66.1",
+    "stylelint": "^18.3.0",
+    "stylelint-no-unsupported-browser-features": "^8.1.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"

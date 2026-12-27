@@ -1,3 +1,4 @@
+import "./obsidianDom";
 import type { ActiveTool, SlideRect, Stroke, ToolStyle } from "../src/contracts";
 import { isPencilBusy, strokeOutline } from "../src/ink/index";
 import { mountPencilTestWithController, type DiagnosticsSnapshot } from "../src/ink/diagnostics";

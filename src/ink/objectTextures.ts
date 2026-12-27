@@ -17,7 +17,7 @@ function quantizeScale(scale: number): number {
 function buildPlaceholderCanvas(status: "loading" | "missing"): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const w = 240, h = 160;
-  const canvas = document.createElement("canvas");
+  const canvas = createEl("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
