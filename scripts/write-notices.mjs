@@ -4,7 +4,17 @@ import { existsSync } from "node:fs";
 
 const OUTPUT = "THIRD-PARTY-NOTICES.md";
 const EXTRA_LICENSE_FILES = { pako: ["lib/zlib/README"] };
-const entryPoints = ["src/main.ts", "helper/src/main.ts"].filter(existsSync);
+const ASSET_NOTICES = [
+  { name: "Standard shape definitions (Apache POI)", license: "Apache-2.0", file: "assets/presets/LICENSE.txt" },
+  { name: "Caladea 1.002 (SlideInk Book)", license: "Apache-2.0", file: "assets/fonts/Caladea-LICENSE.txt" },
+  { name: "Carlito 1.103 (SlideInk Humanist)", license: "OFL-1.1", file: "assets/fonts/Carlito-LICENSE.txt" },
+  {
+    name: "Liberation Fonts 2.1.5 (SlideInk Sans, SlideInk Serif, SlideInk Mono)",
+    license: "OFL-1.1",
+    file: "assets/fonts/Liberation-LICENSE.txt",
+  },
+];
+const entryPoints = ["src/main.ts"].filter(existsSync);
 
 const { metafile } = await build({
   entryPoints,
@@ -34,9 +44,15 @@ for (const name of [...packages].sort()) {
   sections.push(`## ${name} ${version}\n\nLicense: ${license}\n\n\`\`\`text\n${text}\n\`\`\`\n`);
 }
 
+for (const asset of ASSET_NOTICES) {
+  if (!existsSync(asset.file)) continue;
+  const text = (await readFile(asset.file, "utf8")).replaceAll("\r\n", "\n").trim();
+  sections.push(`## ${asset.name}\n\nLicense: ${asset.license}\n\n\`\`\`text\n${text}\n\`\`\`\n`);
+}
+
 const notices =
   "# Third-party notices\n\n" +
-  "The released plugin files contain the packages below.\n" +
+  "The released plugin files contain the packages, fonts and data below.\n" +
   "`npm run notices` writes this file from what the build includes, so do not edit it by hand.\n\n" +
   sections.join("\n");
 

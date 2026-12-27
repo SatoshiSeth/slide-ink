@@ -9,7 +9,9 @@ The plugin also works on macOS with a mouse or trackpad.
 ## Version 1
 
 - Open a PDF through a command or the file menu. The core PDF viewer stays the default.
-- Open `.pptx`, `.ppt`, `.odp` and `.key` files. Show the deck if the helper has converted it. Otherwise say that a Mac needs to convert it.
+- Open `.pptx` files directly on every device by converting them to a PDF copy inside the plugin.
+  See ADR 0015.
+- Open `.ppt`, `.odp` and `.key` files to show an existing converted PDF if present, or tell the user to save as `.pptx` or export a PDF.
 - Import a Google Slides deck from a pasted link that anyone can view. Save it as a PDF in the vault.
 - Pen, highlighter, eraser, undo and redo. Three pen presets with colour and width.
 - Undo and redo still work after opening another file and coming back, until Obsidian closes.
@@ -23,7 +25,7 @@ The plugin also works on macOS with a mouse or trackpad.
 - Add blank slides anywhere in any deck, including imported ones. See ADR 0012.
 - Export to PowerPoint with the ink as vector shapes. See ADR 0006.
 
-Out of version 1: OCR, on-device preview of unconverted PowerPoint files, private Google decks, editing the text and shapes that came with a slide, direct upload to Google Slides.
+Out of version 1: OCR, converting `.ppt`, `.odp` and `.key` files, private Google decks, editing the text and shapes that came with a slide, direct upload to Google Slides.
 
 ## Input rules
 

@@ -648,6 +648,12 @@
   user-select: text;
 }
 
+.slide-ink-status-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
 .slide-ink-modal-title {
   margin-top: 0;
 }

@@ -203,19 +203,26 @@ export class CarryInkModal extends ChoiceModal<boolean> {
     deckPath: string,
     resolveChoice: (carryOver: boolean) => void,
     insertedSlideCount = 0,
+    sourcePath?: string,
   ) {
     const count = Math.max(0, Math.floor(insertedSlideCount));
     const added = count === 1 ? "1 added slide" : `${count} added slides`;
-    const suffix = count > 0
-      ? `Keep your ink and ${added}?`
+    const powerPointName = sourcePath?.toLowerCase().endsWith(".pptx")
+      ? sourcePath.slice(sourcePath.lastIndexOf("/") + 1)
+      : null;
+    const plainQuestion = powerPointName
+      ? "Carry it over to the updated slides?"
       : "Carry those notes over to the updated deck?";
+    const suffix = count > 0 ? `Keep your ink and ${added}?` : plainQuestion;
     super(app, resolveChoice, false, {
       classes: ["slide-ink-modal"],
       testid: "slide-ink-carry-ink-modal",
-      heading: "Deck file changed",
+      heading: powerPointName ? "PowerPoint file changed" : "Deck file changed",
       paragraphs: [
-        `The PDF bytes for "${deckPath}" changed, but earlier Slide Ink notes exist` +
-          ` for this path. ${suffix}`,
+        powerPointName
+          ? `"${powerPointName}" changed since you wrote on it. Your ink is still saved. ${suffix}`
+          : `The PDF bytes for "${deckPath}" changed, but earlier Slide Ink notes exist` +
+            ` for this path. ${suffix}`,
       ],
       buttons: [
         { text: "Start fresh", choice: false, data: { testid: "carry-ink-fresh-btn" } },
@@ -250,6 +257,42 @@ export class LargePdfInkModal extends ChoiceModal<boolean> {
       buttons: [
         { text: "Leave PDF unchanged", choice: false, data: { testid: "large-pdf-skip-btn" } },
         { text: "Write ink to PDF", choice: true, class: "mod-cta", data: { testid: "large-pdf-allow-btn" } },
+      ],
+    });
+  }
+}
+
+export class ReconvertConfirmModal extends ChoiceModal<boolean> {
+  constructor(
+    app: App,
+    pdfName: string,
+    sourceName: string,
+    info: { madeByBuiltIn: boolean; hasInk: boolean },
+    resolveChoice: (confirmed: boolean) => void,
+  ) {
+    let message: string;
+    if (!info.madeByBuiltIn && info.hasInk) {
+      message =
+        `"${pdfName}" was not created by Slide Ink's built-in converter and has notes attached. ` +
+        `Converting "${sourceName}" again will replace the PDF. Your notes are kept in Slide Ink ` +
+        "and you can carry them over when the deck opens.";
+    } else if (!info.madeByBuiltIn) {
+      message =
+        `"${pdfName}" was not created by Slide Ink's built-in converter. ` +
+        `Converting "${sourceName}" again will replace it with a new PDF.`;
+    } else {
+      message =
+        `"${pdfName}" has Slide Ink notes. Converting "${sourceName}" again will replace the PDF. ` +
+        "Your notes are kept in Slide Ink and you can carry them over if the slides changed.";
+    }
+    super(app, resolveChoice, false, {
+      classes: ["slide-ink-modal"],
+      testid: "slide-ink-reconvert-modal",
+      heading: "Convert PowerPoint again?",
+      paragraphs: [message],
+      buttons: [
+        { text: "Cancel", choice: false, data: { testid: "reconvert-cancel-btn" } },
+        { text: "Convert again", choice: true, class: "mod-cta", data: { testid: "reconvert-confirm-btn" } },
       ],
     });
   }

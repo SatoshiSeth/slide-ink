@@ -34,7 +34,7 @@ import {
   type PdfBox,
   type PreparedObjectAssets,
 } from "./exportPdf";
-import { computePdfSha256Hex } from "./id";
+import { computeDeckId, computePdfSha256Hex } from "./id";
 import { createEmptyDeckPages, slideHasContent, type DeckPagesFile } from "./pages";
 import {
   PDF_INK_REUSE_FORMAT,
@@ -935,7 +935,7 @@ async function resolveDeckId(
     explicitId ??
     extractedRecord?.id ??
     baseRecord?.id ??
-    (await computePdfSha256Hex(baseBytes)).slice(0, 16)
+    computeDeckId(baseBytes)
   );
 }
 

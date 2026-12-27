@@ -19,12 +19,13 @@ Write on slides in Obsidian with Apple Pencil, or with a mouse on a computer.
 
 | File | How it opens |
 |---|---|
+| PowerPoint (`.pptx`) | Open it directly on Mac, iPad or iPhone; Slide Ink converts it to a PDF copy on your device |
 | PDF | Choose **Open in Slide Ink** from the file menu, or run **Open PDF** from the command palette |
 | Google Slides | Run **Import Google Slides deck** and paste a link shared with "Anyone with the link" |
-| PowerPoint, OpenDocument and Keynote | Export the deck as a PDF first, or let [Slide Ink Helper](https://github.com/SatoshiSeth/slide-ink-helper) convert it on a Mac |
+| Keynote, older PowerPoint and OpenDocument (`.key`, `.ppt`, `.odp`) | Export the deck as a PDF or save it as `.pptx`, then open that |
 
-Slide Ink never changes your PowerPoint, Keynote or Google Slides originals.
-It works on a PDF copy.
+Slide Ink converts `.pptx` files on your device without outside programs or network requests.
+It never changes your PowerPoint, Keynote or Google Slides originals, and works on a PDF copy.
 
 ## Install
 
@@ -46,6 +47,7 @@ Keep a backup of decks that matter to you, as with any plugin that edits files.
 
 - **Network**: Slide Ink connects to one service, Google Slides, and only when you run **Import Google Slides deck**.
   It downloads that deck as a PDF from `docs.google.com`, and Google may redirect the download to its own file servers.
+  Opening and converting `.pptx` files uses no network requests and no outside programs.
 - **No telemetry**: Slide Ink never sends usage data, errors or files anywhere.
 - **Activity log**: Slide Ink keeps up to 300 recent events on your device to help you report a problem.
   The log has no file names, slide text, links or ink.
@@ -63,6 +65,9 @@ The [guide](docs/GUIDE.md#what-a-report-contains) lists everything the log recor
 - Slide Ink is made for iPad, iPhone and Mac.
   It has not been tested on Android, Windows or Linux.
 - Handwriting is not converted to text.
+- PowerPoint slides are redrawn with included lookalike fonts, so some lines can break in other places than in PowerPoint.
+  3D charts are drawn flat, and trend lines, error bars, surface charts, animations and links between slides are left out.
+  Greek, Cyrillic, Chinese, Japanese and Korean text, and some accented letters, are stored as pictures, so they cannot be searched or selected.
 - PDFs over 50 MB ask before the first time ink is written into them.
 - Undo history is kept until Obsidian closes.
 

@@ -324,6 +324,53 @@ export class PdfInkCoordinator {
     }
   }
 
+  async replaceConvertedPdf(params: {
+    pdfPath: string;
+    newBytes: Uint8Array;
+    expectedBaseHash: string;
+    readStat: { mtime: number; size: number };
+  }): Promise<{ status: "ok" | "stale" | "read-only" } | { status: "failed"; error: unknown }> {
+    const normalizedPath = normalizeSlashPath(params.pdfPath);
+    return runLocked(this.locks, normalizedPath, async () => {
+      const preWriteStat = await this.options.vault.stat(normalizedPath);
+      if (
+        !preWriteStat ||
+        preWriteStat.size !== params.readStat.size ||
+        preWriteStat.mtime !== params.readStat.mtime
+      ) {
+        return { status: "stale" };
+      }
+      const newHash = await computePdfSha256Hex(params.newBytes);
+      this.writingPaths.add(normalizedPath);
+      try {
+        const outcome = await safeJournaledPdfWrite({
+          journal: this.options.journal,
+          vault: this.options.vault,
+          pdfPath: normalizedPath,
+          newBytes: params.newBytes,
+          baseHash: params.expectedBaseHash,
+          originalLength: params.newBytes.byteLength,
+          originalHash: newHash,
+          baseMtimeMs: params.readStat.mtime,
+          now: this.now,
+        });
+        if (!outcome.ok) {
+          if (outcome.readOnly) {
+            this.logSkipped("read_only");
+            return { status: "read-only" };
+          }
+          if (outcome.backupFailed) this.logSkipped("backup_failed");
+          this.options.activityLog?.recordError(outcome.error, "plugin");
+          return { status: "failed", error: outcome.error };
+        }
+        this.ownWriteStats.set(normalizedPath, { mtime: outcome.mtime, size: outcome.size });
+        return { status: "ok" };
+      } finally {
+        this.writingPaths.delete(normalizedPath);
+      }
+    });
+  }
+
   async recoverPath(pdfPath: string): Promise<RecoveryOutcome> {
     const normalized = normalizeSlashPath(pdfPath);
     return runLocked(this.locks, normalized, async () => {

@@ -4,7 +4,6 @@ import { existsSync } from "node:fs";
 
 const targets = [
   { entry: "src/main.ts", root: ".", out: "dist/slide-ink", platform: "browser" },
-  { entry: "helper/src/main.ts", root: "helper", out: "dist/slide-ink-helper", platform: "node" },
   { entry: "harness/main.ts", root: "harness", out: "dist/harness", platform: "browser" },
 ];
 

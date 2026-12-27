@@ -1,7 +1,25 @@
-import { Notice, Plugin, TFile, TFolder, apiVersion, type Command, type WorkspaceLeaf } from "obsidian";
+import {
+  Notice,
+  Plugin,
+  TFile,
+  TFolder,
+  apiVersion,
+  normalizePath,
+  type Command,
+  type TAbstractFile,
+  type WorkspaceLeaf,
+} from "obsidian";
 import type { ActiveTool, ToolStyle } from "./contracts";
+import {
+  formatConvertWarningsNotice,
+  formatKeptCopyNotice,
+  inspectExistingConvertedPdf,
+  moveConvertedPdfOnRename,
+  openConvertedDeck,
+  resolvePptxSourceFile,
+} from "./deck/convertSource";
 import { exportDeckPdfToVault, exportDeckPptxToVault } from "./deck/exportVaultDeck";
-import { computeDeckId, isConvertibleExtension } from "./deck/id";
+import { computeDeckId, convertedPdfPathForSource, isConvertibleExtension } from "./deck/id";
 import { PdfInkCoordinator } from "./deck/pdfInkCoordinator";
 import {
   createVaultPdfWriteJournalStore,
@@ -32,7 +50,12 @@ import {
   type DeckViewBookmarkWithKey,
   type DeckViewHost,
 } from "./view/DeckView";
-import { GoogleSlidesImportModal, LargePdfInkModal, PickPdfModal } from "./view/Modals";
+import {
+  GoogleSlidesImportModal,
+  LargePdfInkModal,
+  PickPdfModal,
+  ReconvertConfirmModal,
+} from "./view/Modals";
 import { NewDeckModal } from "./view/NewDeckModal";
 import { registerDeckInObsidianNewMenus } from "./view/obsidianNewMenu";
 import { PencilTestView } from "./view/PencilTestView";
@@ -206,14 +229,29 @@ export default class SlideInkPlugin extends Plugin implements DeckViewHost {
           );
           return;
         }
-        if (!(file instanceof TFile) || !isDeckSourceFile(file)) return;
-        menu.addItem((item) =>
-          item
-            .setTitle("Open in Slide Ink")
-            .setIcon("pen-tool")
-            .onClick(() => void this.openFileInSlideInk(file)),
-        );
+        if (!(file instanceof TFile)) return;
+        if (isDeckSourceFile(file)) {
+          menu.addItem((item) =>
+            item
+              .setTitle("Open in Slide Ink")
+              .setIcon("pen-tool")
+              .onClick(() => void this.openFileInSlideInk(file)),
+          );
+        }
+        const pptxSource = resolvePptxSourceFile(this.app, file);
+        if (pptxSource) {
+          menu.addItem((item) =>
+            item
+              .setTitle("Convert PowerPoint again")
+              .setIcon("refresh-cw")
+              .onClick(() => void this.reconvertPowerPoint(pptxSource)),
+          );
+        }
       }),
+    );
+
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => void this.handleSourceRename(file, oldPath)),
     );
 
     this.registerCommands();
@@ -309,6 +347,16 @@ export default class SlideInkPlugin extends Plugin implements DeckViewHost {
           );
         },
       ),
+      {
+        id: "convert-powerpoint-again",
+        name: "Convert PowerPoint again",
+        checkCallback: (checking) => {
+          const sourceFile = this.findActivePptxSourceFile();
+          if (!sourceFile) return false;
+          if (!checking) void this.reconvertPowerPoint(sourceFile);
+          return true;
+        },
+      },
       { id: "run-pencil-test", name: "Run Pencil test", callback: () => void this.openPencilTestView() },
       {
         id: "report-feedback",
@@ -520,6 +568,117 @@ export default class SlideInkPlugin extends Plugin implements DeckViewHost {
         else await adapter.writeBinary(p, data);
       },
     };
+  }
+
+  private findActivePptxSourceFile(): TFile | null {
+    const view = this.app.workspace.getActiveViewOfType(DeckView);
+    if (view) {
+      const fromViewFile = resolvePptxSourceFile(this.app, view.file);
+      if (fromViewFile) return fromViewFile;
+      if (view.sourceFilePath) {
+        const af = this.app.vault.getAbstractFileByPath(normalizePath(view.sourceFilePath));
+        if (af instanceof TFile && af.extension.toLowerCase() === "pptx") return af;
+      }
+      const fromDeck = resolvePptxSourceFile(this.app, view.getDeckFile());
+      if (fromDeck) return fromDeck;
+    }
+    return resolvePptxSourceFile(this.app, this.app.workspace.getActiveFile());
+  }
+
+  private async handleSourceRename(file: TAbstractFile, oldPath: string): Promise<void> {
+    if (!(file instanceof TFile)) return;
+    try {
+      await moveConvertedPdfOnRename(this.app, file, oldPath, this.storage);
+    } catch (error) {
+      this.activityLog.recordError(error, "plugin");
+    }
+  }
+
+  async reconvertPowerPoint(sourceFile: TFile): Promise<void> {
+    try {
+      const info = await inspectExistingConvertedPdf(
+        this.app,
+        sourceFile,
+        this.storage,
+        this.saveCoordinator,
+      );
+      if (info.pdfFile && (!info.madeByBuiltIn || info.hasInk)) {
+        const confirmed = await new Promise<boolean>((resolve) =>
+          new ReconvertConfirmModal(
+            this.app,
+            info.pdfFile!.name,
+            sourceFile.name,
+            { madeByBuiltIn: info.madeByBuiltIn, hasInk: info.hasInk },
+            resolve,
+          ).open(),
+        );
+        if (!confirmed) return;
+      }
+
+      const targetPdfPath = normalizePath(convertedPdfPathForSource(sourceFile.path));
+      const matchingViews: DeckView[] = [];
+      for (const leaf of this.app.workspace.getLeavesOfType(DECK_VIEW_TYPE)) {
+        const view = leaf.view;
+        if (!(view instanceof DeckView)) continue;
+        const matches =
+          view.file?.path === sourceFile.path ||
+          view.sourceFilePath === sourceFile.path ||
+          view.getDeckFile()?.path === targetPdfPath;
+        if (matches) {
+          matchingViews.push(view);
+          await view.flushPendingSaves();
+        }
+      }
+
+      let progressNotice: Notice | null = null;
+      let progressText = `Converting ${sourceFile.name}...`;
+      const showNotice = () => {
+        if (progressNotice) progressNotice.setMessage(progressText);
+        else progressNotice = new Notice(progressText, 0);
+      };
+      const progressTimer = window.setTimeout(showNotice, 150);
+
+      let result;
+      try {
+        result = await openConvertedDeck(
+          this.app,
+          sourceFile,
+          (done, total) => {
+            progressText =
+              total > 0
+                ? `Converting ${sourceFile.name}: slide ${done} of ${total}`
+                : `Converting ${sourceFile.name}...`;
+            progressNotice?.setMessage(progressText);
+          },
+          {
+            force: true,
+            pdfInkCoordinator: this.pdfInkCoordinator,
+            storage: this.storage,
+            saveCoordinator: this.saveCoordinator,
+            activityLog: this.activityLog,
+          },
+        );
+      } finally {
+        window.clearTimeout(progressTimer);
+        if (progressNotice) (progressNotice as Notice).hide();
+      }
+
+      if (result.warnings.length > 0) {
+        const noticeText = formatConvertWarningsNotice(result.warnings);
+        if (noticeText) new Notice(noticeText, 7000);
+      }
+      if (result.keptCopyPath) new Notice(formatKeptCopyNotice(result.keptCopyPath), 9000);
+
+      if (matchingViews.length > 0) {
+        for (const view of matchingViews) {
+          await view.reloadConvertedDeck(result.pdfFile, sourceFile.path);
+        }
+      } else {
+        await this.openFileInSlideInk(sourceFile);
+      }
+    } catch (error) {
+      new Notice(`Could not convert ${sourceFile.name}: ${errorMessage(error)}`, 7000);
+    }
   }
 
   private async runRemoveInkFromPdf(pdfFile: TFile, deckView?: DeckView): Promise<void> {

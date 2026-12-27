@@ -2,6 +2,7 @@ import { Notice, TFile, loadPdfJs, normalizePath, type App } from "obsidian";
 import type { DeckLayer, SlideInk } from "../contracts";
 import { durationBucketForMs, type ActivityLog } from "../report/activityLog";
 import { inkModule } from "../view/inkModule";
+import { readSlideInkSourceHash } from "./sourceComment";
 import { exportDeckWithInk, exportedPdfPath } from "./exportPdf";
 import {
   PptxExportError,
@@ -43,6 +44,7 @@ export interface ExportDeckPptxVaultResult {
 
 interface ExportContext {
   deckId: string;
+  rawBytes: ArrayBuffer;
   allInk: Map<number, SlideInk>;
   layers: readonly DeckLayer[];
   built: { bytes: Uint8Array; order: number[]; pages: DeckPagesFile };
@@ -150,6 +152,7 @@ async function runVaultExport<T>(
     const out = await run(
       {
         deckId,
+        rawBytes,
         allInk,
         layers,
         built,
@@ -240,7 +243,8 @@ export function exportDeckPptxToVault(
 
       const deckMeta = await options.storage.readDeckMeta(ctx.deckId);
       const originalPdfMtimeMs = deckMeta?.originalPdfMtimeMs ?? options.pdfFile.stat.mtime;
-      const recordedSourceHash = deckMeta?.sourceHash;
+      const recordedSourceHash =
+        deckMeta?.sourceHash ?? readSlideInkSourceHash(ctx.rawBytes) ?? undefined;
       const sourceFile = await findSourcePptxFile(
         options.app,
         options.storage,

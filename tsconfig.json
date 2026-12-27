@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "helper/src", "harness", "tests"]
+  "include": ["src", "harness", "tests"]
 }

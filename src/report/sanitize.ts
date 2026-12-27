@@ -31,11 +31,11 @@ const MESSAGE_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 const SLIDE_INK_MARKER_REGEX =
-  /plugin:slide-ink|(?:^|[/\\])plugins[/\\]slide-ink[/\\]|slide-ink[/\\]main\.js|src[/\\](?:report|view|deck|ink)[/\\]/i;
+  /plugin:slide-ink|(?:^|[/\\])plugins[/\\]slide-ink[/\\]|slide-ink[/\\]main\.js|src[/\\](?:report|view|deck|ink|convert)[/\\]/i;
 
 const OTHER_PLUGIN_REGEX = /plugin:([a-z0-9_-]+)|[/\\]plugins[/\\]([a-z0-9_-]+)[/\\]/i;
 const SRC_REL_REGEX =
-  /(src[/\\](?:report|view|deck|ink)[/\\][A-Za-z0-9_.-]+\.(?:ts|js))(?::(\d+)(?::(\d+))?)?/i;
+  /(src[/\\](?:report|view|deck|ink|convert)[/\\][A-Za-z0-9_.-]+\.(?:ts|js))(?::(\d+)(?::(\d+))?)?/i;
 
 export interface SanitizedError {
   name: string;

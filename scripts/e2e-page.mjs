@@ -58,7 +58,11 @@ export async function openDeck(
       }
       if (!file) throw new Error(`File not indexed: ${path}`);
       const opening = window.app.plugins.plugins["slide-ink"].openFileInSlideInk(file, inNewLeaf);
-      if (!noAwait) await opening;
+      if (noAwait) return;
+      const limit = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error(`Deck did not finish opening in 60 s: ${path}`)), 60000);
+      });
+      await Promise.race([opening, limit]);
     },
     { path: relPath, extra: extraPaths, inNewLeaf: newLeaf, noAwait: fireAndForget },
   );

@@ -30,12 +30,6 @@ Use a vault made for testing.
 The `scripts/e2e-*.mjs` tests drive a real copy of Obsidian on macOS with its own vault and settings folder.
 Run `npm run build` first, then for example `node scripts/e2e-core.mjs`.
 
-## Slide Ink Helper
-
-The helper lives in `helper/` and shares code with Slide Ink.
-Obsidian needs one repository per plugin, so `node scripts/helper-repository.mjs <folder>` writes the files of the helper's own repository.
-Send helper changes here, not there.
-
 ## Release
 
 1. Set the version in `manifest.json`, `package.json` and `versions.json`.

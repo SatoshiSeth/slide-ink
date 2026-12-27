@@ -9,13 +9,13 @@ const list = ref ? git("ls-tree", "-r", "--name-only", ref) : git("ls-files", "-
 const read = (path) => (ref ? git("show", `${ref}:${path}`) : readFileSync(path, "utf8"));
 
 const AREAS = [
+  ["src/convert", /^src\/convert\//],
   ["src/deck", /^src\/deck\//],
   ["src/ink", /^src\/ink\//],
   ["src/present", /^src\/present\//],
   ["src/report", /^src\/report\//],
   ["src/view", /^src\/view\//],
   ["src other", /^src\//],
-  ["helper", /^helper\/src\//],
   ["styles", /styles\.css$/],
   ["tests", /^tests\//],
   ["scripts", /^(scripts|harness)\//],

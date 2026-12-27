@@ -80,6 +80,24 @@ beforeEach(() => {
   resetSessionDeckNoticesForTests();
 });
 
+function carryInkModalTexts(pdfPath: string, insertedSlideCount: number, sourcePath?: string): string[] {
+  const texts: string[] = [];
+  const makeEl = (_tag: string, opts?: { text?: string }) => {
+    if (opts?.text) texts.push(opts.text);
+    return { dataset: {}, addEventListener: () => {} };
+  };
+  const modal = new CarryInkModal({} as never, pdfPath, () => {}, insertedSlideCount, sourcePath);
+  modal.contentEl = {
+    empty: () => {},
+    addClass: () => {},
+    dataset: {},
+    createEl: makeEl,
+    createDiv: () => ({ createEl: makeEl }),
+  } as never;
+  modal.onOpen();
+  return texts;
+}
+
 describe("Inserted slides in DeckView", () => {
   it("opens a normal deck without parsing via pdf-lib when there are no pages or embedded slides", async () => {
     const bytes = await makePdf([
@@ -321,21 +339,19 @@ describe("Inserted slides in DeckView", () => {
       expect(detected).toBe(expected);
     }
 
-    const texts: string[] = [];
-    const makeEl = (_tag: string, opts?: { text?: string }) => {
-      if (opts?.text) texts.push(opts.text);
-      return { dataset: {}, addEventListener: () => {} };
-    };
-    const modal = new CarryInkModal({} as never, "Deck.pdf", () => {}, 2);
-    modal.contentEl = {
-      empty: () => {},
-      addClass: () => {},
-      dataset: {},
-      createEl: makeEl,
-      createDiv: () => ({ createEl: makeEl }),
-    } as never;
-    modal.onOpen();
+    const texts = carryInkModalTexts("Deck.pdf", 2);
     expect(texts.some((t) => t.includes("Keep your ink and 2 added slides?"))).toBe(true);
+  });
+
+  it("names the PowerPoint file when a converted deck changed", () => {
+    expect(carryInkModalTexts("Talks/Talk.pptx.pdf", 0, "Talks/Talk.pptx").slice(0, 2)).toEqual([
+      "PowerPoint file changed",
+      '"Talk.pptx" changed since you wrote on it. Your ink is still saved. Carry it over to the updated slides?',
+    ]);
+    expect(carryInkModalTexts("Talks/Talk.pptx.pdf", 1, "Talks/Talk.pptx")[1]).toBe(
+      '"Talk.pptx" changed since you wrote on it. Your ink is still saved. Keep your ink and 1 added slide?',
+    );
+    expect(carryInkModalTexts("Talks/Talk.pdf", 0, "Talks/Talk.key")[0]).toBe("Deck file changed");
   });
 
   it("waits 20 seconds before showing one unlisted-ink notice and restores slides on request", async () => {

@@ -6,7 +6,7 @@ const tag = process.argv[2];
 const failures = [];
 const expect = (ok, message) => ok || failures.push(message);
 
-for (const root of [".", "helper"]) {
+for (const root of ["."]) {
   const path = `${root}/manifest.json`;
   if (!existsSync(path)) continue;
   const { id, name, version, minAppVersion, description, author } = await readJson(path);

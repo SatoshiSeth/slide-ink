@@ -1,5 +1,6 @@
 import { inspectDeckRecord } from "./deckRecord";
 import { bytesToHex, toUint8Array } from "./deckUtil";
+import { readSlideInkSourceHash } from "./sourceComment";
 import { CONVERTIBLE_EXTENSIONS } from "./types";
 
 const DECK_ID_HEX_LENGTH = 16;
@@ -38,6 +39,9 @@ export async function computePdfSha256Hex(pdfBytes: ArrayBuffer | Uint8Array): P
   return bytesToHex(new Uint8Array(digest));
 }
 
+const contentDeckId = async (bytes: Uint8Array): Promise<string> =>
+  (readSlideInkSourceHash(bytes) ?? (await computePdfSha256Hex(bytes))).slice(0, DECK_ID_HEX_LENGTH);
+
 export async function computeDeckId(pdfBytes: ArrayBuffer | Uint8Array): Promise<string> {
   const bytes = toUint8Array(pdfBytes);
   const { record, isTrailing } = inspectDeckRecord(bytes);
@@ -49,10 +53,10 @@ export async function computeDeckId(pdfBytes: ArrayBuffer | Uint8Array): Promise
   ) {
     const orig = bytes.subarray(0, record.original);
     const origRecord = inspectDeckRecord(orig).record;
-    return origRecord ? origRecord.id : (await computePdfSha256Hex(orig)).slice(0, DECK_ID_HEX_LENGTH);
+    return origRecord ? origRecord.id : contentDeckId(orig);
   }
   if (record) return record.id;
-  return (await computePdfSha256Hex(bytes)).slice(0, DECK_ID_HEX_LENGTH);
+  return contentDeckId(bytes);
 }
 
 export function formatSlideFilename(slideNumber: number): string {

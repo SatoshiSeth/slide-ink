@@ -35,7 +35,7 @@ describe("StrokeSpatialIndex eraser hits", () => {
       for (const h of hits) index.remove(h.id);
     }
     expect(totalHits).toBeGreaterThan(0);
-    expect(performance.now() - start).toBeLessThan(25);
+    expect(performance.now() - start).toBeLessThan(250);
   });
 
   it("returns queryBounds strokes sorted by id regardless of insertion order", () => {

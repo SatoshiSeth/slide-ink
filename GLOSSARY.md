@@ -9,4 +9,3 @@
 - **Wet ink**: the stroke being drawn now.
 - **Dry ink**: strokes that are finished.
 - **Ink file**: the JSON file that holds the strokes of one slide, named by page key.
-- **Helper**: the desktop-only plugin that converts sources to decks on a Mac.

@@ -135,9 +135,11 @@ withSession("core", async ({ page, vaultDir, pdfBytes, deckId }) => {
   assert.equal((await PDFDocument.load(exportedBytes)).getPageCount(), 60);
   assert.ok(exportedBytes.byteLength > pdfBytes.byteLength);
 
-  await openDeck(page, "Demo.pptx", { waitSelector: ".slide-ink-status-card", waitTimeoutMs: 10000 });
-  assert.ok((await page.locator(".slide-ink-status-card").textContent())?.includes("Slide Ink Helper"));
-  await writeFile(resolve(vaultDir, "Demo.pptx.pdf"), pdfBytes);
+  await writeFile(resolve(vaultDir, "Demo.key"), "placeholder keynote bytes");
+  await openDeck(page, "Demo.key", { waitSelector: ".slide-ink-status-card", waitTimeoutMs: 10000 });
+  const keyCardText = (await page.locator(".slide-ink-status-card").textContent()) ?? "";
+  assert.ok(keyCardText.includes(".pptx") && keyCardText.includes("PDF"));
+  await writeFile(resolve(vaultDir, "Demo.key.pdf"), pdfBytes);
   await page.waitForSelector(SLIDE1_HOST, { timeout: 15000 });
 
   await pluginCall(page, "openPencilTestView");

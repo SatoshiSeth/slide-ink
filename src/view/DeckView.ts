@@ -21,6 +21,12 @@ import type {
   SlideSize,
   ToolStyle,
 } from "../contracts";
+import {
+  ConvertSourceError,
+  formatConvertWarningsNotice,
+  formatKeptCopyNotice,
+  openConvertedDeck,
+} from "../deck/convertSource";
 import { readDeckRecord } from "../deck/deckRecord";
 import {
   exportDeckPdfToVault,
@@ -185,7 +191,14 @@ interface MountedSlide {
   lastViewport: SlideRect | null | undefined;
 }
 
-type TimerKey = "save" | "pdfInkIdle" | "scrollSettle" | "zoomCommit" | "bookmark" | "unlistedCheck";
+type TimerKey =
+  | "save"
+  | "pdfInkIdle"
+  | "scrollSettle"
+  | "zoomCommit"
+  | "bookmark"
+  | "unlistedCheck"
+  | "convertProgress";
 type FileStatStamp = { mtime: number; size: number };
 type ScrollAnchorState = { slide: number; pageKey: number; offsetRatio: number };
 type RebuildNavigation =
@@ -214,6 +227,7 @@ export const UNLISTED_INK_CHECK_DELAY_MS = 20_000;
 const ZOOM_COMMIT_DEBOUNCE_MS = 120;
 const SCROLL_SETTLE_MS = 100;
 const PDF_INK_IDLE_MS = 30_000;
+const CONVERT_PROGRESS_DELAY_MS = 150;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 4.0;
 const SLIDE_GAP_PX = 16;
@@ -224,16 +238,19 @@ const openDeckViews = new Set<DeckView>();
 const closedDeckHistories = new ClosedDeckHistories();
 const notifiedUnlistedDecks = new Set<string>();
 const notifiedBlockedOpenDecks = new Set<string>();
+const shownConversionWarnings = new Set<number>();
 
 export function resetSessionDeckNoticesForTests(): void {
   notifiedUnlistedDecks.clear();
   notifiedBlockedOpenDecks.clear();
+  shownConversionWarnings.clear();
 }
 
 export function clearDeckViewSessionState(): void {
   closedDeckHistories.clear();
   notifiedUnlistedDecks.clear();
   notifiedBlockedOpenDecks.clear();
+  shownConversionWarnings.clear();
 }
 
 function sameNumberArray(a: readonly number[], b: readonly number[]): boolean {
@@ -719,6 +736,12 @@ export class DeckView extends FileView {
     this.deckFile = null;
 
     const ext = file.extension.toLowerCase();
+    if (ext === "pptx") {
+      this.sourceFilePath = file.path;
+      await this.loadPptxSource(file, session);
+      return;
+    }
+
     if (isConvertibleExtension(ext)) {
       this.sourceFilePath = file.path;
       const convertedPath = normalizePath(convertedPdfPathForSource(file.path));
@@ -728,9 +751,8 @@ export class DeckView extends FileView {
       } else {
         this.waitingForPdfPath = convertedPath;
         this.showStatusMessage(
-          "Waiting for PDF conversion",
-          `Obsidian on a Mac with the Slide Ink Helper plugin will convert "${file.name}" to ` +
-            `"${convertedPath}". This view will open it automatically as soon as the PDF appears.`,
+          "Save as PowerPoint or PDF",
+          `Slide Ink opens .pptx files directly, not .${ext} files. Save "${file.name}" as .pptx or export a PDF, then open that.`,
         );
       }
       return;
@@ -760,6 +782,7 @@ export class DeckView extends FileView {
         : normalizePath(convertedPdfPathForSource(file.path));
     const nextSource = isConvertibleExtension(file.extension) ? file.path : undefined;
     this.deckFilePath = nextDeckPath;
+    if (nextSource) this.sourceFilePath = nextSource;
     await this.host.storage.renameDeckPath(this.deckId, oldDeckPath, nextDeckPath, nextSource);
   }
 
@@ -1193,16 +1216,108 @@ export class DeckView extends FileView {
     if (closingSync) void this.host.pdfInkCoordinator?.scheduleSync(closingSync);
   }
 
-  private showStatusMessage(heading: string, detail: string): void {
-    if (!this.statusEl || !this.stageEl) return;
+  private showStatusMessage(
+    heading: string,
+    detail: string,
+    action?: { text: string; onClick: () => void; testid?: string; action?: string },
+  ): HTMLParagraphElement | null {
+    if (!this.statusEl || !this.stageEl) return null;
     this.statusEl.hidden = false;
     this.stageEl.hidden = true;
     if (this.addPageRowEl) this.addPageRowEl.hidden = true;
     this.statusEl.empty();
+    const doc = this.contentEl.ownerDocument;
+    const detailEl = el("p", { doc, text: detail });
+    const actionsEl = action
+      ? el(
+          "div",
+          { doc, class: "slide-ink-status-actions" },
+          el("button", {
+            doc,
+            text: action.text,
+            class: "mod-cta slide-ink-touch-btn",
+            data: {
+              ...(action.action ? { action: action.action } : {}),
+              ...(action.testid ? { testid: action.testid } : {}),
+            },
+            on: { click: action.onClick },
+          }),
+        )
+      : null;
     this.statusEl.appendChild(
-      el("div", { class: "slide-ink-status-card" }, el("h3", { text: heading }), el("p", { text: detail })),
+      el("div", { doc, class: "slide-ink-status-card" }, el("h3", { doc, text: heading }), detailEl, actionsEl),
     );
     this.syncToolbar();
+    return detailEl;
+  }
+
+  private async loadPptxSource(sourceFile: TFile, session: number): Promise<void> {
+    const stale = () => session !== this.loadSession;
+    let latestProgress: { done: number; total: number } | null = null;
+    let progressDetailEl: HTMLParagraphElement | null = null;
+
+    const formatProgress = (done: number, total: number): string =>
+      total > 0 ? `Slide ${done} of ${total}` : "Preparing slides...";
+
+    this.setTimer("convertProgress", CONVERT_PROGRESS_DELAY_MS, () => {
+      if (stale()) return;
+      const detail = latestProgress
+        ? formatProgress(latestProgress.done, latestProgress.total)
+        : "Preparing slides...";
+      progressDetailEl = this.showStatusMessage(`Converting ${sourceFile.name}`, detail);
+    });
+
+    try {
+      const result = await openConvertedDeck(
+        this.app,
+        sourceFile,
+        (done, total) => {
+          latestProgress = { done, total };
+          if (progressDetailEl && !stale()) {
+            progressDetailEl.textContent = formatProgress(done, total);
+          }
+        },
+        {
+          pdfInkCoordinator: this.host.pdfInkCoordinator,
+          storage: this.host.storage,
+          saveCoordinator: this.host.saveCoordinator,
+          activityLog: this.host.activityLog,
+        },
+      );
+      this.clearTimer("convertProgress");
+      if (stale()) return;
+
+      if (
+        result.warnings.length > 0 &&
+        (result.conversionId === undefined || !shownConversionWarnings.has(result.conversionId))
+      ) {
+        if (result.conversionId !== undefined) shownConversionWarnings.add(result.conversionId);
+        const noticeText = formatConvertWarningsNotice(result.warnings);
+        if (noticeText) new Notice(noticeText, 7000);
+      }
+      if (result.keptCopyPath) new Notice(formatKeptCopyNotice(result.keptCopyPath), 9000);
+
+      await this.loadPdfDeck(result.pdfFile, sourceFile.path, session);
+    } catch (error) {
+      this.clearTimer("convertProgress");
+      if (stale()) return;
+      let heading = "Could not convert PowerPoint file";
+      if (error instanceof ConvertSourceError) {
+        if (error.code === "password") heading = "Cannot open password-protected file";
+        else if (error.code === "damaged") heading = "Could not open PowerPoint file";
+      }
+      this.showStatusMessage(heading, errorMessage(error), {
+        text: "Try again",
+        action: "retry-convert",
+        testid: "retry-convert-btn",
+        onClick: () => void this.onLoadFile(sourceFile),
+      });
+    }
+  }
+
+  async reloadConvertedDeck(pdfFile: TFile, sourcePath: string): Promise<void> {
+    this.sourceFilePath = sourcePath;
+    await this.reloadDeck(pdfFile, this.currentBookmark(), sourcePath);
   }
 
   private hideStatusMessage(): void {
@@ -1305,7 +1420,7 @@ export class DeckView extends FileView {
       const insertedCount = await this.host.storage.countInsertedSlides(resolution.previousDeckId);
       if (stale()) return;
       const carry = await new Promise<boolean>((resolve) =>
-        new CarryInkModal(this.app, pdfFile.path, resolve, insertedCount).open(),
+        new CarryInkModal(this.app, pdfFile.path, resolve, insertedCount, sourcePath).open(),
       );
       if (stale()) return;
       let copied = 0;

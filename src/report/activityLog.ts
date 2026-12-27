@@ -27,6 +27,8 @@ export type PdfInkSkipReason =
   | "changed_during_write"
   | "backup_failed";
 
+export type ConvertErrorCode = "password" | "damaged" | "read_only" | "write_failed" | "convert_failed";
+
 export type ActivityEventPayload =
   | { type: "session_start"; platform: PlatformKind; pluginVersion: string; obsidianVersion: string }
   | { type: "unclean_exit"; foregroundSec: number }
@@ -72,6 +74,16 @@ export type ActivityEventPayload =
     }
   | { type: "pdf_ink_skipped"; reason: PdfInkSkipReason }
   | { type: "pdf_ink_recovered"; sizeBucket: SizeBucket }
+  | {
+      type: "pptx_converted";
+      ok: boolean;
+      durationMs: number;
+      slides: number;
+      sourceKb: number;
+      pdfKb?: number;
+      warnings?: number;
+      errorCode?: ConvertErrorCode;
+    }
   | { type: "present_session"; mode: "single" | "dual"; slides: number; viewed: number; durationSec: number }
   | { type: "error"; source: ErrorSource; name: string; code?: string; message: string; stack: string };
 
